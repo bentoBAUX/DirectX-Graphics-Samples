@@ -19,6 +19,7 @@
 #include "../Core/CommandContext.h"
 #include "../Core/UploadBuffer.h"
 #include "../Core/TextureManager.h"
+#include "MeshletConfig.h"
 #include <cstdint>
 #include <vector>
 
@@ -35,45 +36,45 @@ struct Joint;
 
 namespace Renderer
 {
-    extern BoolVar SeparateZPass;
+	extern BoolVar SeparateZPass;
 
-    using namespace Math;
+	using namespace Math;
 
-    extern std::vector<GraphicsPSO> sm_PSOs;
-    extern RootSignature m_RootSig;
-    extern DescriptorHeap s_TextureHeap;
-    extern DescriptorHeap s_SamplerHeap;
-    extern DescriptorHandle m_CommonTextures;
+	extern std::vector<GraphicsPSO> sm_PSOs;
+	extern RootSignature m_RootSig;
+	extern DescriptorHeap s_TextureHeap;
+	extern DescriptorHeap s_SamplerHeap;
+	extern DescriptorHandle m_CommonTextures;
 
-    enum RootBindings
-    {
-        kMeshConstants,
-        kMaterialConstants,
-        kMaterialSRVs,
-        kMaterialSamplers,
-        kCommonSRVs,
-        kCommonCBV,
-        kSkinMatrices,
-        kMeshletGeometry,
-        kMeshletConstants,
-        kMeshMSConstants,
-        kNumRootBindings
-    };
+	enum RootBindings
+	{
+		kMeshConstants,
+		kMaterialConstants,
+		kMaterialSRVs,
+		kMaterialSamplers,
+		kCommonSRVs,
+		kCommonCBV,
+		kSkinMatrices,
+		kMeshletGeometry,
+		kMeshletConstants,
+		kMeshMSConstants,
+		kNumRootBindings
+	};
 
-    void Initialize(void);
-    void Shutdown(void);
+	void Initialize(void);
+	void Shutdown(void);
 
-    uint8_t GetPSO(uint16_t psoFlags);
-    void SetIBLTextures(TextureRef diffuseIBL, TextureRef specularIBL);
-    void SetIBLBias(float LODBias);
-    void UpdateGlobalDescriptors(void);
-    void DrawSkybox( GraphicsContext& gfxContext, const Camera& camera, const D3D12_VIEWPORT& viewport, const D3D12_RECT& scissor );
+	uint8_t GetPSO(uint16_t psoFlags);
+	void SetIBLTextures(TextureRef diffuseIBL, TextureRef specularIBL);
+	void SetIBLBias(float LODBias);
+	void UpdateGlobalDescriptors(void);
+	void DrawSkybox(GraphicsContext& gfxContext, const Camera& camera, const D3D12_VIEWPORT& viewport, const D3D12_RECT& scissor);
 
-    class MeshSorter
-    {
-    public:
+	class MeshSorter
+	{
+	public:
 		enum BatchType { kDefault, kShadows };
-        enum DrawPass { kZPass, kOpaque, kTransparent, kNumPasses };
+		enum DrawPass { kZPass, kOpaque, kTransparent, kNumPasses };
 
 		MeshSorter(BatchType type, bool useMeshShaderPipeline)
 		{
@@ -88,65 +89,65 @@ namespace Renderer
 			std::memset(m_PassCounts, 0, sizeof(m_PassCounts));
 			m_CurrentPass = kZPass;
 			m_CurrentDraw = 0;
-            m_useMeshShaderPipeline = useMeshShaderPipeline;
+			m_useMeshShaderPipeline = useMeshShaderPipeline;
 		}
 
-		void SetCamera( const BaseCamera& camera ) { m_Camera = &camera; }
-		void SetViewport( const D3D12_VIEWPORT& viewport ) { m_Viewport = viewport; }
-		void SetScissor( const D3D12_RECT& scissor ) { m_Scissor = scissor; }
-		void AddRenderTarget( ColorBuffer& RTV )
-		{ 
+		void SetCamera(const BaseCamera& camera) { m_Camera = &camera; }
+		void SetViewport(const D3D12_VIEWPORT& viewport) { m_Viewport = viewport; }
+		void SetScissor(const D3D12_RECT& scissor) { m_Scissor = scissor; }
+		void AddRenderTarget(ColorBuffer& RTV)
+		{
 			ASSERT(m_NumRTVs < 8);
 			m_RTV[m_NumRTVs++] = &RTV;
 		}
-		void SetDepthStencilTarget( DepthBuffer& DSV ) { m_DSV = &DSV; }
+		void SetDepthStencilTarget(DepthBuffer& DSV) { m_DSV = &DSV; }
 
-        const Frustum& GetWorldFrustum() const { return m_Camera->GetWorldSpaceFrustum(); }
-        const Frustum& GetViewFrustum() const { return m_Camera->GetViewSpaceFrustum(); }
-        const Matrix4& GetViewMatrix() const { return m_Camera->GetViewMatrix(); }
+		const Frustum& GetWorldFrustum() const { return m_Camera->GetWorldSpaceFrustum(); }
+		const Frustum& GetViewFrustum() const { return m_Camera->GetViewSpaceFrustum(); }
+		const Matrix4& GetViewMatrix() const { return m_Camera->GetViewMatrix(); }
 
-        void AddMesh( const Mesh& mesh, float distance,
-            D3D12_GPU_VIRTUAL_ADDRESS meshCBV,
-            D3D12_GPU_VIRTUAL_ADDRESS materialCBV,
-            D3D12_GPU_VIRTUAL_ADDRESS bufferPtr,
-            const Joint* skeleton = nullptr);
+		void AddMesh(const Mesh& mesh, float distance,
+			D3D12_GPU_VIRTUAL_ADDRESS meshCBV,
+			D3D12_GPU_VIRTUAL_ADDRESS materialCBV,
+			D3D12_GPU_VIRTUAL_ADDRESS bufferPtr,
+			const Joint* skeleton = nullptr);
 
-        void Sort();
+		void Sort();
 
-        void RenderMeshes(DrawPass pass, GraphicsContext& context, GlobalConstants& globals);
+		void RenderMeshes(DrawPass pass, GraphicsContext& context, GlobalConstants& globals);
 
-    private:
+	private:
 
-        struct SortKey
-        {
-            union
-            {
-                uint64_t value;
-                struct
-                {
+		struct SortKey
+		{
+			union
+			{
+				uint64_t value;
+				struct
+				{
 					uint64_t objectIdx : 16; // Identifies the rendering entry or object associated with the sort key.
-                    uint64_t psoIdx : 12; // Identifies the pipeline state object (PSO) (specifies GPU configuration).
+					uint64_t psoIdx : 12; // Identifies the pipeline state object (PSO) (specifies GPU configuration).
 					uint64_t key : 32; // Represents the sorting key, which is used to determine the order of rendering based on distance or other criteria.
 					uint64_t passID : 4; // Identifies the rendering pass (e.g., ZPass, Opaque, Transparent) for which the sort key is relevant.
-                };
-            };
-        };
+				};
+			};
+		};
 
-        struct SortObject
-        {
-            const Mesh* mesh;
-            const Joint* skeleton;
-            D3D12_GPU_VIRTUAL_ADDRESS meshCBV;
-            D3D12_GPU_VIRTUAL_ADDRESS materialCBV;
-            D3D12_GPU_VIRTUAL_ADDRESS bufferPtr;
-        };
+		struct SortObject
+		{
+			const Mesh* mesh;
+			const Joint* skeleton;
+			D3D12_GPU_VIRTUAL_ADDRESS meshCBV;
+			D3D12_GPU_VIRTUAL_ADDRESS materialCBV;
+			D3D12_GPU_VIRTUAL_ADDRESS bufferPtr;
+		};
 
-        std::vector<SortObject> m_SortObjects;
-        std::vector<uint64_t> m_SortKeys;
+		std::vector<SortObject> m_SortObjects;
+		std::vector<uint64_t> m_SortKeys;
 		BatchType m_BatchType;
-        uint32_t m_PassCounts[kNumPasses];
-        DrawPass m_CurrentPass;
-        uint32_t m_CurrentDraw;
+		uint32_t m_PassCounts[kNumPasses];
+		DrawPass m_CurrentPass;
+		uint32_t m_CurrentDraw;
 
 		const BaseCamera* m_Camera;
 		D3D12_VIEWPORT m_Viewport;
@@ -155,7 +156,8 @@ namespace Renderer
 		ColorBuffer* m_RTV[8];
 		DepthBuffer* m_DSV;
 
-        bool m_useMeshShaderPipeline;
+		static constexpr uint32_t m_MESHLET_BATCH_SIZE = MESHLET_BATCH_SIZE;
+		bool m_useMeshShaderPipeline;
 	};
 
 } // namespace Renderer

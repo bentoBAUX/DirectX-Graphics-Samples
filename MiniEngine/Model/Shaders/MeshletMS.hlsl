@@ -1,30 +1,6 @@
+// Run from root:
+// dxc -T ms_6_5 -E main -Fh "Build\x64\Debug\Output\Model\CompiledShaders\MeshletMS.h" -Vn g_pMeshletMS "Model\Shaders\MeshletMS.hlsl"
 #include "MeshletCommon.hlsli"
-
-cbuffer MeshDrawConstants : register(b22)
-{
-    uint descriptorOffset;
-    uint meshletVertexIndicesOffset;
-    uint meshletTriangleIndicesOffset;
-    uint vertexBufferOffset;
-    uint vertexStride;
-};
-
-cbuffer MeshConstants : register(b2)
-{
-    float4x4 WorldMatrix;
-    float3x3 WorldIT;
-};
-
-cbuffer GlobalConstants : register(b1)
-{
-    float4x4 ViewProjMatrix;
-    float4x4 SunShadowMatrix;
-    float3 ViewerPos;
-    float3 SunDirection;
-    float3 SunIntensity;
-}
-
-ByteAddressBuffer Geometry : register(t21);
 
 struct meshopt_Meshlet
 {
@@ -63,7 +39,7 @@ float2 UnpackUV(uint address)
 // https://microsoft.github.io/DirectX-Specs/d3d/MeshShader.html?utm_source=chatgpt.com#hlsl-attributes-and-intrinsics
 // https://github.com/microsoft/DirectX-Graphics-Samples/blob/master/Samples/Desktop/D3D12MeshShaders/src/MeshletCull/MeshletMS.hlsl
 [outputtopology("triangle")]
-[NumThreads(128, 1, 1)]
+[NumThreads(128, 1, 1)] // NVIDIA suggests 32 threads
 void main(
     uint3 groupID : SV_GroupID,
     uint3 threadID : SV_GroupThreadID,
@@ -71,7 +47,7 @@ void main(
     out vertices MSOutput verts[64],
     out indices uint3 triangles[126])
 {
-    uint j = data.meshletID;
+    uint j = data.meshletIDs[groupID.x];
     uint4 descriptor = Geometry.Load4(descriptorOffset + j * 16); // D(i,j) = mesh.meshletsOffset + mesh.draw[i].meshletsOffset + j * sizeof(meshopt_Meshlet)
 
     meshopt_Meshlet M_ij =

@@ -1,14 +1,31 @@
+// Run from MiniEngine/: 
+// dxc -T as_6_5 -E main -Fh "Build\x64\Debug\Output\Model\CompiledShaders\MeshletAS.h" -Vn g_pMeshletAS "Model\Shaders\MeshletAS.hlsl"
+
 #include "MeshletCommon.hlsli"
+#include "../MeshletConfig.h"
 
-[NumThreads(1, 1, 1)]
-void main(uint3 groupID: SV_GroupID)
+
+groupshared ASPayload payload;
+
+bool IsVisible(uint id)
 {
-    // Renderer::DispatchMesh(4,1,1) launches 4 amp shader groups.
-    // Each amp shader processes a batch of meshlets.
-    // Test visibility a batch of meshlets, cull them, dispatch necessary ones.
-    ASPayload payload;
-    payload.meshletID = groupID.x;
+    return true;
+}
 
-    // Launches x mesh shaders for x meshlets from the culled batch
-    DispatchMesh(1, 1, 1, payload);
+// https://github.com/microsoft/DirectX-Graphics-Samples/blob/master/Samples/Desktop/D3D12MeshShaders/src/MeshletCull/MeshletAS.hlsl
+[numthreads(MESHLET_BATCH_SIZE, 1, 1)]
+void main(uint3 groupID: SV_GroupID, uint3 threadID:SV_GroupThreadID)
+{
+    uint meshletID = groupID.x * MESHLET_BATCH_SIZE + threadID.x;
+    bool visible = meshletID < meshletCount && IsVisible(meshletID);
+    
+    uint slot = WavePrefixCountBits(visible);
+    
+    if(visible)
+        payload.meshletIDs[slot] = groupID.x * MESHLET_BATCH_SIZE  + threadID.x;
+
+    uint count = WaveActiveCountBits(visible);
+    
+    // Launches count mesh shaders for count visible meshlets
+    DispatchMesh(count, 1, 1, payload);
 }

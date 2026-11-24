@@ -1,0 +1,4 @@
+#ifndef MESHLET_CONFIG_H
+#define MESHLET_CONFIG_H
+#define MESHLET_BATCH_SIZE 32
+#endif

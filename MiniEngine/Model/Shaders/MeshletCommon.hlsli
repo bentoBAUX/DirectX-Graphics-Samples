@@ -1,9 +1,36 @@
 #ifndef MESHLET_COMMON_HLSLI
 #define MESHLET_COMMON_HLSLI
 
+cbuffer MeshDrawConstants : register(b22)
+{
+    uint descriptorOffset;
+    uint meshletVertexIndicesOffset;
+    uint meshletTriangleIndicesOffset;
+    uint vertexBufferOffset;
+    uint vertexStride;
+    uint meshletCount;
+};
+
+cbuffer MeshConstants : register(b2)
+{
+    float4x4 WorldMatrix;
+    float3x3 WorldIT;
+};
+
+cbuffer GlobalConstants : register(b1)
+{
+    float4x4 ViewProjMatrix;
+    float4x4 SunShadowMatrix;
+    float3 ViewerPos;
+    float3 SunDirection;
+    float3 SunIntensity;
+};
+
+ByteAddressBuffer Geometry : register(t21);
+
 struct ASPayload
 {
-    uint meshletID;
+    uint meshletIDs[32];
 };
 
 struct MSOutput

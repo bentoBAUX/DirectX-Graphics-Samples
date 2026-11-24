@@ -102,7 +102,7 @@ void Renderer::Initialize(void)
 
 	m_RootSig[kMeshletGeometry].InitAsBufferSRV(21, D3D12_SHADER_VISIBILITY_MESH);
 	m_RootSig[kMeshMSConstants].InitAsConstantBuffer(2, D3D12_SHADER_VISIBILITY_MESH);
-	m_RootSig[kMeshletConstants].InitAsConstants(22, 5, D3D12_SHADER_VISIBILITY_MESH);
+	m_RootSig[kMeshletConstants].InitAsConstants(22, 6, D3D12_SHADER_VISIBILITY_ALL);
 	m_RootSig.Finalize(L"RootSig", D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
 	DXGI_FORMAT ColorFormat = g_SceneColorBuffer.GetFormat();
@@ -198,7 +198,6 @@ void Renderer::Initialize(void)
 	ASSERT(sm_PSOs.size() == 8);
 
 	// Default PSO
-
 	m_DefaultPSO.SetRootSignature(m_RootSig);
 	m_DefaultPSO.SetRasterizerState(RasterizerDefault);
 	m_DefaultPSO.SetBlendState(BlendDisable);
@@ -221,7 +220,6 @@ void Renderer::Initialize(void)
 	m_MeshPSO.Finalize();
 
 	// Skybox PSO
-
 	m_SkyboxPSO = m_DefaultPSO;
 	m_SkyboxPSO.SetDepthStencilState(DepthStateReadOnly);
 	m_SkyboxPSO.SetInputLayout(0, nullptr);
@@ -745,6 +743,7 @@ void MeshSorter::RenderMeshes(
 						uint32_t meshletTriangleIndicesOffset;
 						uint32_t vertexBufferOffset;
 						uint32_t vertexStride;
+						uint32_t meshletCount;
 					};
 
 					MeshDrawConstants constants;
@@ -753,11 +752,14 @@ void MeshSorter::RenderMeshes(
 					constants.meshletTriangleIndicesOffset = mesh.meshletsTriangleOffset + draw.meshletsTriangleOffset;
 					constants.vertexBufferOffset = mesh.vbOffset + draw.baseVertex * mesh.vbStride;
 					constants.vertexStride = mesh.vbStride;
-					
+					constants.meshletCount = draw.meshletsCount;
+
 					context.SetConstantBuffer(kMeshMSConstants, object.meshCBV);
 					commandList6->SetGraphicsRootShaderResourceView(kMeshletGeometry, object.bufferPtr);
-					commandList6->SetGraphicsRoot32BitConstants(kMeshletConstants, 5, &constants, 0);
-					commandList6->DispatchMesh(draw.meshletsCount, 1, 1);
+					commandList6->SetGraphicsRoot32BitConstants(kMeshletConstants, 6, &constants, 0);
+
+					uint32_t asGroupCount = (draw.meshletsCount + m_MESHLET_BATCH_SIZE - 1) / m_MESHLET_BATCH_SIZE;
+					commandList6->DispatchMesh(asGroupCount, 1, 1);
 				}
 			}
 			else
