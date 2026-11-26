@@ -12,6 +12,8 @@ void CompareBuffer(const char* label, const byte* packed, const void* original, 
 }
 
 void Debug::ValidateMeshPacking(const std::vector<byte>& memory, const Mesh& mesh, const std::vector<Renderer::Primitive*>& prims) {
+	Utility::Printf("[Mesh Packing] Checking... ");
+
 	const byte* buffer = memory.data();
 	const byte* vb = buffer + mesh.vbOffset;
 	const byte* dvb = buffer + mesh.vbDepthOffset;
@@ -19,6 +21,7 @@ void Debug::ValidateMeshPacking(const std::vector<byte>& memory, const Mesh& mes
 	const byte* meshlets = buffer + mesh.meshletsOffset;
 	const byte* meshletsVertex = buffer + mesh.meshletsVertexOffset;
 	const byte* meshletsTriangle = buffer + mesh.meshletsTriangleOffset;
+	const byte* meshletsBounds = buffer + mesh.meshletsBoundsOffset;
 
 	size_t expectedVBSize = 0;
 	size_t expectedDVBSize = 0;
@@ -26,6 +29,7 @@ void Debug::ValidateMeshPacking(const std::vector<byte>& memory, const Mesh& mes
 	size_t expectedMSize = 0;
 	size_t expectedMVSize = 0;
 	size_t expectedMTSize = 0;
+	size_t expectedMBSize = 0;
 
 	for (const auto* prim : prims) {
 		expectedVBSize += prim->VB->size();
@@ -34,6 +38,7 @@ void Debug::ValidateMeshPacking(const std::vector<byte>& memory, const Mesh& mes
 		expectedMSize += prim->meshletsData.meshlets.size() * sizeof(meshopt_Meshlet);
 		expectedMVSize += prim->meshletsData.vertices.size() * sizeof(unsigned int);
 		expectedMTSize += Math::AlignUp(prim->meshletsData.triangles.size(), 4);
+		expectedMBSize += prim->meshletsData.bounds.size() * sizeof(meshopt_Bounds);
 	}
 
 	// Buffer size validation
@@ -43,6 +48,7 @@ void Debug::ValidateMeshPacking(const std::vector<byte>& memory, const Mesh& mes
 	assert(mesh.meshletsSize == expectedMSize);
 	assert(mesh.meshletsVertexSize == expectedMVSize);
 	assert(mesh.meshletsTriangleSize == expectedMTSize);
+	assert(mesh.meshletsBoundsSize == expectedMBSize);
 
 	// Memory boundary validation
 	assert(mesh.vbOffset <= memory.size());
@@ -63,6 +69,9 @@ void Debug::ValidateMeshPacking(const std::vector<byte>& memory, const Mesh& mes
 	assert(mesh.meshletsTriangleOffset <= memory.size());
 	assert(mesh.meshletsTriangleSize <= memory.size() - mesh.meshletsTriangleOffset);
 
+	assert(mesh.meshletsBoundsOffset <= memory.size());
+	assert(mesh.meshletsBoundsSize <= memory.size() - mesh.meshletsBoundsOffset);
+
 	// Content validation
 	size_t vbOffset = 0;
 	size_t dvbOffset = 0;
@@ -70,6 +79,7 @@ void Debug::ValidateMeshPacking(const std::vector<byte>& memory, const Mesh& mes
 	size_t mOffset = 0;
 	size_t mvOffset = 0;
 	size_t mtOffset = 0;
+	size_t mbOffset = 0;
 	for (const auto& prim : prims) {
 		CompareBuffer("VB", vb, prim->VB->data(), prim->VB->size(), vbOffset);
 		CompareBuffer("DVB", dvb, prim->DepthVB->data(), prim->DepthVB->size(), dvbOffset);
@@ -80,7 +90,10 @@ void Debug::ValidateMeshPacking(const std::vector<byte>& memory, const Mesh& mes
 		CompareBuffer("Meshlets", meshlets, md.meshlets.data(), md.meshlets.size() * sizeof(meshopt_Meshlet), mOffset);
 		CompareBuffer("Meshlets Vertex", meshletsVertex, md.vertices.data(), md.vertices.size() * sizeof(unsigned int), mvOffset);
 		CompareBuffer("Meshlets Triangle", meshletsTriangle, md.triangles.data(), md.triangles.size(), mtOffset, 4);
+		CompareBuffer("Meshlets Bounds", meshletsBounds, md.bounds.data(), md.bounds.size() * sizeof(meshopt_Bounds), mbOffset);
 	}
+
+	assert(mbOffset == expectedMBSize);
 
 	// Draw metadata validation
 	size_t expectedStartIndex = 0;
@@ -88,6 +101,7 @@ void Debug::ValidateMeshPacking(const std::vector<byte>& memory, const Mesh& mes
 	size_t expectedMOffset = 0;
 	size_t expectedMVOffset = 0;
 	size_t expectedMTOffset = 0;
+	size_t expectedMBOffset = 0;
 
 	assert(mesh.numDraws == prims.size());
 	for (int i = 0; i < mesh.numDraws; i++) {
@@ -103,13 +117,14 @@ void Debug::ValidateMeshPacking(const std::vector<byte>& memory, const Mesh& mes
 		assert(draw.meshletsOffset == expectedMOffset);
 		assert(draw.meshletsVertexOffset == expectedMVOffset);
 		assert(draw.meshletsTriangleOffset == expectedMTOffset);
+		assert(draw.meshletsBoundsOffset == expectedMBOffset);
 
 		expectedStartIndex += prim->IB->size() / (prim->index32 ? 4 : 2);
 		expectedBaseVertex += prim->VB->size() / prim->vertexStride;
 		expectedMOffset += md.meshlets.size() * sizeof(meshopt_Meshlet);
 		expectedMVOffset += md.vertices.size() * sizeof(unsigned int);
 		expectedMTOffset += Math::AlignUp(md.triangles.size(), 4);
-
+		expectedMBOffset += md.bounds.size() * sizeof(meshopt_Bounds);
 
 		// Meshlet integrity validation
 		for (auto& m : md.meshlets) {
@@ -137,6 +152,13 @@ void Debug::ValidateMeshPacking(const std::vector<byte>& memory, const Mesh& mes
 
 				assert(localIndex < m.vertex_count);
 			}
+
+			// Validate the number of bounds entries.
+			assert(md.bounds.size() == md.meshlets.size());
+
+			// Validate bounds alignment.
+			assert((mesh.meshletsBoundsOffset + draw.meshletsBoundsOffset) % 4 == 0);
 		}
 	}
+	Utility::Printf("PASSED\n");
 }

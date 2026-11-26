@@ -151,13 +151,18 @@ std::shared_ptr<Model> Renderer::LoadModel(const std::wstring& filePath, bool fo
     bool miniFileMissing = _wstat64(miniFileName.c_str(), &miniFileStat) == -1;
 
 	// Can't rebuild if the source file is missing
-    if (sourceFileMissing)
-        forceRebuild = false;
+    if (sourceFileMissing && forceRebuild)
+    {
+        throw std::runtime_error(
+            "Cannot rebuild model: source file is missing."
+        );
+    }
 
     if (sourceFileMissing && miniFileMissing)
     {
-        Utility::Printf("Error: Could not find %ws\n", fileName.c_str());
-        return nullptr;
+        throw std::runtime_error(
+            "Cannot load model: both source and .mini files are missing."
+        );
     }
 
     bool needBuild = forceRebuild;

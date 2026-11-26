@@ -58,7 +58,7 @@ void GenerateMeshlets(Renderer::Primitive& prim) {
 
 	prim.meshletsData.meshlets.resize(maxMeshlets);
 	prim.meshletsData.vertices.resize(prim.primCount);
-	prim.meshletsData.triangles.resize(prim.primCount);
+	prim.meshletsData.triangles.resize(prim.primCount); // No longer need
 
 	const float* vertexPosition = reinterpret_cast<const float*>(prim.VB->data());
 
@@ -104,6 +104,8 @@ void GenerateMeshlets(Renderer::Primitive& prim) {
 		maxTriangles,
 		0);
 
+	assert(meshletCount > 0);
+
 	// Resize and optimise the buffers.
 	const meshopt_Meshlet& last = prim.meshletsData.meshlets[meshletCount - 1];
 	prim.meshletsData.vertices.resize(last.vertex_offset + last.vertex_count);
@@ -117,7 +119,22 @@ void GenerateMeshlets(Renderer::Primitive& prim) {
 			m.vertex_count);
 	}
 	prim.meshletsData.meshlets.resize(meshletCount);
-	// Utility::Printf("Generated %zu meshlets.\n", meshletCount);
+
+	// Compute meshlet bounds
+	prim.meshletsData.bounds.resize(meshletCount);
+	for (size_t i = 0; i < prim.meshletsData.meshlets.size(); i++) {
+		const meshopt_Meshlet& m = prim.meshletsData.meshlets[i];
+
+		prim.meshletsData.bounds[i] = meshopt_computeMeshletBounds(&prim.meshletsData.vertices[m.vertex_offset], 
+			&prim.meshletsData.triangles[m.triangle_offset], 
+			m.triangle_count, 
+			vertexPosition, 
+			vertexCount, 
+			prim.vertexStride);
+	}
+
+	assert(prim.meshletsData.bounds.size() == prim.meshletsData.meshlets.size());
+
 }
 
 void Renderer::CompileMesh(
@@ -140,7 +157,8 @@ void Renderer::CompileMesh(
 	size_t totalIndexSize = 0;
 	size_t totalMeshletsSize = 0;
 	size_t totalMeshletsVertexSize = 0;
-	size_t totalMeshletsTriangleSize = 0;
+	size_t totalMeshletsTriangleSize = 0; 
+	size_t totalMeshletsBoundsSize = 0;
 
 	BoundingSphere sphereOS(kZero);
 	AxisAlignedBox bboxOS(kZero);
@@ -172,16 +190,25 @@ void Renderer::CompileMesh(
 	{
 		uint32_t hash = prim.hash;
 		renderMeshes[hash].push_back(&prim);
+
 		totalVertexSize += prim.VB->size();
 		totalDepthVertexSize += prim.DepthVB->size();
 		totalIndexSize += Math::AlignUp(prim.IB->size(), 4);
 
 		totalMeshletsSize += prim.meshletsData.meshlets.size() * sizeof(meshopt_Meshlet);
 		totalMeshletsVertexSize += prim.meshletsData.vertices.size() * sizeof(unsigned int);
-		totalMeshletsTriangleSize += Math::AlignUp(prim.meshletsData.triangles.size(), 4);
+		totalMeshletsTriangleSize += Math::AlignUp(prim.meshletsData.triangles.size(), 4); // Align to 4 bytes as the subsequent meshopt_Bounds data requires aligned 32-bit loads.
+		totalMeshletsBoundsSize += prim.meshletsData.bounds.size() * sizeof(meshopt_Bounds);
 	}
 	// Compute total buffer size and allocate a staging buffer to hold all vertex/index data
-	uint32_t totalBufferSize = (uint32_t)(totalVertexSize + totalDepthVertexSize + totalIndexSize + totalMeshletsSize + totalMeshletsVertexSize + totalMeshletsTriangleSize);
+	uint32_t totalBufferSize = (uint32_t)(totalVertexSize + 
+										totalDepthVertexSize + 
+										totalIndexSize + 
+
+										totalMeshletsSize + 
+										totalMeshletsVertexSize + 
+										totalMeshletsTriangleSize + 
+										totalMeshletsBoundsSize);
 
 	Utility::ByteArray stagingBuffer;
 	stagingBuffer.reset(new std::vector<byte>(totalBufferSize));
@@ -193,9 +220,10 @@ void Renderer::CompileMesh(
 	uint32_t curMeshletsOffset = curIBOffset + totalIndexSize;
 	uint32_t curMeshletsVertexOffset = curMeshletsOffset + totalMeshletsSize;
 	uint32_t curMeshletsTriangleOffset = curMeshletsVertexOffset + totalMeshletsVertexSize;
+	uint32_t curMeshletsBoundsOffset = curMeshletsTriangleOffset + totalMeshletsTriangleSize;
 
 	// DEBUG: Temporary debugging information that stores mesh-primitive pairs
-	struct MeshPrimitives { Mesh* mesh; std::vector<Primitive*> primitives;};
+	struct MeshPrimitives { Mesh* mesh; std::vector<Primitive*> primitives; };
 	std::vector<MeshPrimitives> meshPrimitives;
 
 	// Outer loop: Iterate over each group of compatible primitives
@@ -213,6 +241,7 @@ void Renderer::CompileMesh(
 		size_t groupMeshletsSize = 0;
 		size_t groupMeshletsVertexSize = 0;
 		size_t groupMeshletsTriangleSize = 0;
+		size_t groupMeshletsBoundsSize = 0;
 
 		// Compute local space bounding sphere for all submeshes
 		BoundingSphere collectiveSphere(kZero);
@@ -227,6 +256,7 @@ void Renderer::CompileMesh(
 			groupMeshletsSize += draw->meshletsData.meshlets.size() * sizeof(meshopt_Meshlet);
 			groupMeshletsVertexSize += draw->meshletsData.vertices.size() * sizeof(unsigned int);
 			groupMeshletsTriangleSize += Math::AlignUp(draw->meshletsData.triangles.size(), 4);
+			groupMeshletsBoundsSize += draw->meshletsData.bounds.size() * sizeof(meshopt_Bounds);
 		}
 
 		// Fill in the Mesh structure
@@ -250,10 +280,12 @@ void Renderer::CompileMesh(
 		mesh->meshletsSize = (uint32_t)groupMeshletsSize;
 		mesh->meshletsVertexSize = (uint32_t)groupMeshletsVertexSize;
 		mesh->meshletsTriangleSize = (uint32_t)groupMeshletsTriangleSize;
+		mesh->meshletsBoundsSize = (uint32_t)groupMeshletsBoundsSize;
 
 		mesh->meshletsOffset = (uint32_t)bufferMemory.size() + curMeshletsOffset;
 		mesh->meshletsVertexOffset = (uint32_t)bufferMemory.size() + curMeshletsVertexOffset;
 		mesh->meshletsTriangleOffset = (uint32_t)bufferMemory.size() + curMeshletsTriangleOffset;
+		mesh->meshletsBoundsOffset = (uint32_t)bufferMemory.size() + curMeshletsBoundsOffset;
 
 		if (srcMesh.skin >= 0)
 		{
@@ -275,6 +307,7 @@ void Renderer::CompileMesh(
 		uint32_t curMOffset = 0;
 		uint32_t curMVOffset = 0;
 		uint32_t curMTOffset = 0;
+		uint32_t curMBOffset = 0;
 
 		// MSP: uploadMem -> bufferMemory (m_GeometryData) -> .mini (SaveModel() and ModelLoader) -> UploadBuffer -> m_DataBuffer -> MeshShader.
 		// Inner Loop: Prepares the individual draw groups and copies their geometry into the temporary byte buffer.
@@ -294,6 +327,7 @@ void Renderer::CompileMesh(
 			size_t mSize = draw->meshletsData.meshlets.size() * sizeof(meshopt_Meshlet);
 			size_t mVSize = draw->meshletsData.vertices.size() * sizeof(unsigned int);
 			size_t mTSize = draw->meshletsData.triangles.size() * sizeof(unsigned char);
+			size_t mBSize = draw->meshletsData.bounds.size() * sizeof(meshopt_Bounds);
 
 			d.meshletsCount = draw->meshletsData.meshlets.size();
 
@@ -309,14 +343,20 @@ void Renderer::CompileMesh(
 			std::memcpy(uploadMem + curMeshletsTriangleOffset + curMTOffset, draw->meshletsData.triangles.data(), mTSize);
 			assert(std::memcmp(uploadMem + curMeshletsTriangleOffset + curMTOffset, draw->meshletsData.triangles.data(), mTSize) == 0);
 
+			d.meshletsBoundsOffset = curMBOffset;
+			std::memcpy(uploadMem + curMeshletsBoundsOffset + curMBOffset, draw->meshletsData.bounds.data(), mBSize);
+			assert(std::memcmp(uploadMem + curMeshletsBoundsOffset + curMBOffset, draw->meshletsData.bounds.data(), mBSize) == 0);
+
 			curMOffset += (uint32_t)mSize;
 			curMVOffset += (uint32_t)mVSize;
 			curMTOffset += (uint32_t)Math::AlignUp(mTSize, 4);
+			curMBOffset += (uint32_t)mBSize;
 		}
 
 		assert(curMOffset == groupMeshletsSize);
 		assert(curMVOffset == groupMeshletsVertexSize);
 		assert(curMTOffset == groupMeshletsTriangleSize);
+		assert(curMBOffset == groupMeshletsBoundsSize);
 
 		curVBOffset += (uint32_t)vbSize;
 		curDepthVBOffset += (uint32_t)vbDepthSize;
@@ -326,6 +366,7 @@ void Renderer::CompileMesh(
 		curMeshletsOffset += (uint32_t)groupMeshletsSize;
 		curMeshletsVertexOffset += (uint32_t)groupMeshletsVertexSize;
 		curMeshletsTriangleOffset += (uint32_t)groupMeshletsTriangleSize;
+		curMeshletsBoundsOffset += (uint32_t)groupMeshletsBoundsSize;
 
 		meshList.push_back(mesh);
 
@@ -335,7 +376,7 @@ void Renderer::CompileMesh(
 	// bufferMemory references model.m_GeometryData. This appends geometry to ModelData.
 	size_t oldSize = bufferMemory.size();
 	bufferMemory.insert(bufferMemory.end(), stagingBuffer->begin(), stagingBuffer->end());
-	assert(std::memcmp(bufferMemory.data() + oldSize,stagingBuffer->data(),stagingBuffer->size()) == 0);
+	assert(std::memcmp(bufferMemory.data() + oldSize, stagingBuffer->data(), stagingBuffer->size()) == 0);
 
 	// DEBUG: Validate local packing
 	for (const auto& pair : meshPrimitives) {

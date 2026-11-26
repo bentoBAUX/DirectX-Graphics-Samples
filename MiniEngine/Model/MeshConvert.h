@@ -28,6 +28,7 @@ namespace Renderer
         std::vector<meshopt_Meshlet> meshlets;
         std::vector<unsigned int> vertices;
         std::vector<unsigned char> triangles;
+        std::vector<meshopt_Bounds> bounds;
     };
 
     struct Primitive

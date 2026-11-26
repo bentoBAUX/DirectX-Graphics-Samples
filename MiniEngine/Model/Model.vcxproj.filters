@@ -187,7 +187,7 @@
     <None Include="Shaders\Lighting.hlsli">
       <Filter>Shaders</Filter>
     </None>
-    <None Include="MeshletCommon.hlsli">
+    <None Include="Shaders\MeshletCommon.hlsli">
       <Filter>Shaders</Filter>
     </None>
   </ItemGroup>

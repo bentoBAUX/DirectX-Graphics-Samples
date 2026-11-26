@@ -26,6 +26,5 @@ void main(uint3 groupID: SV_GroupID, uint3 threadID:SV_GroupThreadID)
 
     uint count = WaveActiveCountBits(visible);
     
-    // Launches count mesh shaders for count visible meshlets
     DispatchMesh(count, 1, 1, payload);
 }
