@@ -18,6 +18,11 @@ cbuffer MeshConstants : register(b2)
     float3x3 WorldIT;
 };
 
+// Specifying where to find each attributes by packing their offsets cuz HLSL auto-fills empty slots.
+// c0 : |   c0.x   |   c0.y   |   c0.z   |   c0.w   |  -> c? is 16B, each cell is 4B
+// c1 : |   c1.x   |   c1.y   |   c1.z   |   c1.w   |  
+// c2 : |   c2.x   |   c2.y   |   c2.z   |   c2.w   |  
+// c3 : |   c3.x   |   c3.y   |   c3.z   |   c3.w   |  
 cbuffer GlobalConstants : register(b1)
 {
     float4x4 ViewProjMatrix : packoffset(c0);
