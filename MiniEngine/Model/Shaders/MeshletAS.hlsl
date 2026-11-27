@@ -42,7 +42,7 @@ bool IsVisible(uint id)
     meshopt_Bounds bounds = LoadMeshletBounds(id);
     
     // Frustum Culling
-    if (dot(normalize(bounds.cone_apex - ViewerPos), bounds.cone_axis) >= bounds.cone_cutoff)
+    if (dot(normalize(bounds.cone_apex - CullingCameraPos), bounds.cone_axis) >= bounds.cone_cutoff)
         return false;
    
     return true;

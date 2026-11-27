@@ -329,6 +329,8 @@ void ModelViewer::RenderScene(void)
 		globals.SunDirection = SunDirection;
 		globals.SunIntensity = Vector3(Scalar(g_SunLightIntensity));
 
+		globals.CullingCameraPos = m_CullingCamera.GetPosition();
+
 		// Begin rendering depth
 		gfxContext.TransitionResource(g_SceneDepthBuffer, D3D12_RESOURCE_STATE_DEPTH_WRITE, true);
 		gfxContext.ClearDepth(g_SceneDepthBuffer);

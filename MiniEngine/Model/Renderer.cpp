@@ -588,6 +588,7 @@ void MeshSorter::RenderMeshes(
 	globals.IBLBias = s_SpecularIBLBias;
 	context.SetDynamicConstantBufferView(kCommonCBV, sizeof(GlobalConstants), &globals);
 
+
 	// 2. Perform batch-specific render target and viewport/scissor setup.
 	if (m_BatchType == kShadows)
 	{

@@ -20,11 +20,16 @@ cbuffer MeshConstants : register(b2)
 
 cbuffer GlobalConstants : register(b1)
 {
-    float4x4 ViewProjMatrix;
-    float4x4 SunShadowMatrix;
-    float3 ViewerPos;
-    float3 SunDirection;
-    float3 SunIntensity;
+    float4x4 ViewProjMatrix : packoffset(c0);
+    float4x4 SunShadowMatrix : packoffset(c4);
+    float3 CameraPos : packoffset(c8);
+    float3 SunDirection : packoffset(c9);
+    float3 SunIntensity : packoffset(c10);
+    
+    float IBLRange : packoffset(c11.x);
+    float IBLBias : packoffset(c11.y);
+    
+    float3 CullingCameraPos : packoffset(c12);
 };
 
 ByteAddressBuffer Geometry : register(t21);
