@@ -1,11 +1,12 @@
 #ifndef MESHLET_COMMON_HLSLI
 #define MESHLET_COMMON_HLSLI
 
-cbuffer MeshDrawConstants : register(b22)
+cbuffer MeshletConstants : register(b22)
 {
     uint descriptorOffset;
     uint meshletVertexIndicesOffset;
     uint meshletTriangleIndicesOffset;
+    uint meshletBoundsOffset;
     uint vertexBufferOffset;
     uint vertexStride;
     uint meshletCount;

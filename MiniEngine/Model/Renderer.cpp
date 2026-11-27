@@ -100,9 +100,9 @@ void Renderer::Initialize(void)
 	m_RootSig[kCommonCBV].InitAsConstantBuffer(1);
 	m_RootSig[kSkinMatrices].InitAsBufferSRV(20, D3D12_SHADER_VISIBILITY_VERTEX);
 
-	m_RootSig[kMeshletGeometry].InitAsBufferSRV(21, D3D12_SHADER_VISIBILITY_MESH);
-	m_RootSig[kMeshMSConstants].InitAsConstantBuffer(2, D3D12_SHADER_VISIBILITY_MESH);
-	m_RootSig[kMeshletConstants].InitAsConstants(22, 6, D3D12_SHADER_VISIBILITY_ALL);
+	m_RootSig[kMeshConstantsForMS].InitAsConstantBuffer(2, D3D12_SHADER_VISIBILITY_ALL);
+	m_RootSig[kMeshletGeometry].InitAsBufferSRV(21, D3D12_SHADER_VISIBILITY_ALL);
+	m_RootSig[kMeshletConstants].InitAsConstants(22, 7, D3D12_SHADER_VISIBILITY_ALL);
 	m_RootSig.Finalize(L"RootSig", D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
 	DXGI_FORMAT ColorFormat = g_SceneColorBuffer.GetFormat();
@@ -741,6 +741,7 @@ void MeshSorter::RenderMeshes(
 						uint32_t descriptorOffset;
 						uint32_t meshletVertexIndicesOffset;
 						uint32_t meshletTriangleIndicesOffset;
+						uint32_t meshletBoundsOffset;
 						uint32_t vertexBufferOffset;
 						uint32_t vertexStride;
 						uint32_t meshletCount;
@@ -750,13 +751,14 @@ void MeshSorter::RenderMeshes(
 					constants.descriptorOffset = mesh.meshletsOffset + draw.meshletsOffset;
 					constants.meshletVertexIndicesOffset = mesh.meshletsVertexOffset + draw.meshletsVertexOffset;
 					constants.meshletTriangleIndicesOffset = mesh.meshletsTriangleOffset + draw.meshletsTriangleOffset;
+					constants.meshletBoundsOffset = mesh.meshletsBoundsOffset + draw.meshletsBoundsOffset;
 					constants.vertexBufferOffset = mesh.vbOffset + draw.baseVertex * mesh.vbStride;
 					constants.vertexStride = mesh.vbStride;
 					constants.meshletCount = draw.meshletsCount;
 
-					context.SetConstantBuffer(kMeshMSConstants, object.meshCBV);
+					context.SetConstantBuffer(kMeshConstantsForMS, object.meshCBV);
 					commandList6->SetGraphicsRootShaderResourceView(kMeshletGeometry, object.bufferPtr);
-					commandList6->SetGraphicsRoot32BitConstants(kMeshletConstants, 6, &constants, 0);
+					commandList6->SetGraphicsRoot32BitConstants(kMeshletConstants, 7, &constants, 0);
 
 					uint32_t asGroupCount = (draw.meshletsCount + m_MESHLET_BATCH_SIZE - 1) / m_MESHLET_BATCH_SIZE;
 					commandList6->DispatchMesh(asGroupCount, 1, 1);

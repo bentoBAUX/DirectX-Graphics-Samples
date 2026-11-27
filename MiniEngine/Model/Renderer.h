@@ -57,7 +57,7 @@ namespace Renderer
 		kSkinMatrices,
 		kMeshletGeometry,
 		kMeshletConstants,
-		kMeshMSConstants,
+		kMeshConstantsForMS,
 		kNumRootBindings
 	};
 

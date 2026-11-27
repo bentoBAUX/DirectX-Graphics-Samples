@@ -58,6 +58,7 @@ public:
 private:
 
     Camera m_Camera;
+ 
     unique_ptr<CameraController> m_CameraController;
 
     D3D12_VIEWPORT m_MainViewport;
@@ -74,6 +75,7 @@ CREATE_APPLICATION( ModelViewer )
 ExpVar g_SunLightIntensity("Viewer/Lighting/Sun Light Intensity", 4.0f, 0.0f, 16.0f, 0.1f);
 NumVar g_SunOrientation("Viewer/Lighting/Sun Orientation", -0.5f, -100.0f, 100.0f, 0.1f );
 NumVar g_SunInclination("Viewer/Lighting/Sun Inclination", 0.75f, 0.0f, 1.0f, 0.01f );
+BoolVar g_FreezeCullingCamera("Viewer/Meshlets/Freeze Culling Camera", false);
 
 void ChangeIBLSet(EngineVar::ActionType);
 void ChangeIBLBias(EngineVar::ActionType);
