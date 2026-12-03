@@ -1,27 +1,21 @@
 // In MiniEngine/
 // dxc -T cs_6_5 -E main -Fh "Build\x64\Debug\Output\Core\CompiledShaders\CopyDepthCS.h" -Vn g_pCopyDepthCS "Core\Shaders\CopyDepthCS.hlsl"
 
-// Input resources
-Texture2D<float> Input : register(t0);
+// Read the scene depth buffer through its R32_FLOAT SRV.
+Texture2D<float> SceneDepth : register(t0);
 
-// Output resources
-RWTexture2D<float> Output : register(u0);
+// Unlike hardware-managed Hi-Z, our custom depth hierarchy uses R32_FLOAT
+// to support shader read/write access through SRVs and UAVs.
+RWTexture2D<float> HiZ : register(u0);
 
 [numthreads(16, 16, 1)]
-void main(uint3 dispatchThreadID : SV_DispatchThreadID)
+void main(uint3 id : SV_DispatchThreadID)
 {
-    // Obtain output texture dimensions.
     uint width, height;
-    Output.GetDimensions(width, height);
+    HiZ.GetDimensions(width, height);
 
-    // Prevent out-of-bounds access.
-    if (dispatchThreadID.x >= width ||
-        dispatchThreadID.y >= height)
+    if (id.x >= width || id.y >= height)
         return;
 
-    // Perform computation.
-    // TODO
-
-    // Write result to output resource.
-    // TODO
+    HiZ[id.xy] = SceneDepth.Load(int3(id.xy, 0));
 }

@@ -54,7 +54,7 @@ using namespace Renderer;
 
 namespace Renderer
 {
-	BoolVar SeparateZPass("Renderer/Separate Z Pass", false); // MSP TODO: Eventually create DepthMeshPSO to allow separate z pass
+	BoolVar SeparateZPass("Renderer/Separate Z Pass", true); // MSP TODO: Eventually create DepthMeshPSO to allow separate z pass
 
 	bool s_Initialized = false;
 
@@ -213,7 +213,7 @@ void Renderer::Initialize(void)
 	m_MeshPSO.SetRootSignature(m_RootSig);
 	m_MeshPSO.SetRasterizerState(RasterizerTwoSided);
 	m_MeshPSO.SetBlendState(BlendDisable);
-	m_MeshPSO.SetDepthStencilState(DepthStateReadWrite);
+	m_MeshPSO.SetDepthStencilState(DepthStateReadOnly); // MSP TODO: We are currently using the vertex-based pipeline's separate Z-pass.
 	m_MeshPSO.SetRenderTargetFormats(1, &ColorFormat, DepthFormat);
 	m_MeshPSO.SetAmpShader(g_pMeshletAS, sizeof(g_pMeshletAS));
 	m_MeshPSO.SetMeshShader(g_pMeshletMS, sizeof(g_pMeshletMS));

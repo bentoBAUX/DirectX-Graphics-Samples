@@ -11,8 +11,8 @@ using namespace Graphics;
 namespace {
 	RootSignature s_CopyDepthRootSignature;
 	RootSignature s_DepthMipmapRootSignature;
-	ComputePSO s_CopyDepthCS(L"Hi-Z: Copy Depth");
-	ComputePSO s_DepthMipmapCS(L"Hi-Z: Depth Mipmap");
+	ComputePSO s_CopyDepthPSO(L"Hi-Z: Copy Depth");
+	ComputePSO s_DepthMipmapPSO(L"Hi-Z: Depth Mipmap");
 }
 
 void HiZ::Initialize() {
@@ -22,9 +22,9 @@ void HiZ::Initialize() {
 	s_CopyDepthRootSignature[1].InitAsDescriptorRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 0, 1);
 	s_CopyDepthRootSignature.Finalize(L"Hi-Z Depth Copy Root Signature");
 
-	s_CopyDepthCS.SetRootSignature(s_CopyDepthRootSignature);
-	s_CopyDepthCS.SetComputeShader(g_pCopyDepthCS, sizeof(g_pCopyDepthCS));
-	s_CopyDepthCS.Finalize();
+	s_CopyDepthPSO.SetRootSignature(s_CopyDepthRootSignature);
+	s_CopyDepthPSO.SetComputeShader(g_pCopyDepthCS, sizeof(g_pCopyDepthCS));
+	s_CopyDepthPSO.Finalize();
 
 	// Mipmap Depth Root Signature setup
 	s_DepthMipmapRootSignature.Reset(2, 0);
@@ -32,9 +32,9 @@ void HiZ::Initialize() {
 	s_DepthMipmapRootSignature[1].InitAsDescriptorRange(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 1, 1);
 	s_DepthMipmapRootSignature.Finalize(L"Hi-Z Depth Mipmap Root Signature");
 
-	s_DepthMipmapCS.SetRootSignature(s_DepthMipmapRootSignature);
-	s_DepthMipmapCS.SetComputeShader(g_pDepthMipmapCS, sizeof(g_pDepthMipmapCS));
-	s_DepthMipmapCS.Finalize();
+	s_DepthMipmapPSO.SetRootSignature(s_DepthMipmapRootSignature);
+	s_DepthMipmapPSO.SetComputeShader(g_pDepthMipmapCS, sizeof(g_pDepthMipmapCS));
+	s_DepthMipmapPSO.Finalize();
 }
 
 void HiZ::Generate(ComputeContext& context) {
@@ -44,6 +44,19 @@ void HiZ::Generate(ComputeContext& context) {
 	context.TransitionResource(g_HiZBuffer, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
 	context.SetDynamicDescriptor(0, 0, g_SceneDepthBuffer.GetDepthSRV());
 	context.SetDynamicDescriptor(1, 0, g_HiZBuffer.GetUAV());
-	context.SetPipelineState(s_CopyDepthCS);
+	context.SetPipelineState(s_CopyDepthPSO);
 	context.Dispatch2D(g_HiZBuffer.GetWidth(), g_HiZBuffer.GetHeight(), 16, 16);
+
+	// Generate successive mip levels starting from mip 0,
+	// using each level as the input for the next reduction.
+	context.SetRootSignature(s_DepthMipmapRootSignature);
+	context.TransitionResource(g_HiZBuffer, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+	context.SetPipelineState(s_DepthMipmapPSO);
+	uint32_t mipCount = g_HiZBuffer.GetResource()->GetDesc().MipLevels;
+	for (int i = 1; i < mipCount; i++) {
+		context.InsertUAVBarrier(g_HiZBuffer); // Ensure complete writing each iteration.
+		context.SetDynamicDescriptor(0, 0, g_HiZBuffer.GetUAV(i - 1));
+		context.SetDynamicDescriptor(0, 0, g_HiZBuffer.GetUAV(i));
+		context.Dispatch2D(g_HiZBuffer.GetWidth(), g_HiZBuffer.GetHeight(), 16, 16);
+	}
 }
