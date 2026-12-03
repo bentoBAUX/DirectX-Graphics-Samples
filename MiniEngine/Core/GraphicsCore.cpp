@@ -31,6 +31,7 @@
 #include "GraphRenderer.h"
 #include "TemporalEffects.h"
 #include "Display.h"
+#include "HiZ.h"
 
 #pragma comment(lib, "d3d12.lib") 
 
@@ -412,6 +413,7 @@ void Graphics::Initialize(bool RequireDXRSupport)
     GpuTimeManager::Initialize(4096);
     TemporalEffects::Initialize();
     PostEffects::Initialize();
+    HiZ::Initialize();
     SSAO::Initialize();
     TextRenderer::Initialize();
     GraphRenderer::Initialize();

@@ -17,10 +17,12 @@
 #include "CommandContext.h"
 #include "EsramAllocator.h"
 #include "TemporalEffects.h"
+#include <cmath>
 
 namespace Graphics
 {
     DepthBuffer g_SceneDepthBuffer;
+    ColorBuffer g_HiZBuffer;
     ColorBuffer g_SceneColorBuffer;
     ColorBuffer g_SceneNormalBuffer;
     ColorBuffer g_PostEffectsBuffer;
@@ -124,6 +126,7 @@ void Graphics::InitializeRenderingBuffers( uint32_t bufferWidth, uint32_t buffer
             g_MinMaxDepth32.Create(L"MinMaxDepth 32x32", bufferWidth5, bufferHeight5, 1, DXGI_FORMAT_R32_UINT, esram );
 
             g_SceneDepthBuffer.Create( L"Scene Depth Buffer", bufferWidth, bufferHeight, DSV_FORMAT, esram );
+            g_HiZBuffer.Create(L"Hierachical Z-Buffer", bufferWidth, bufferHeight, 0, DXGI_FORMAT_R32_FLOAT, esram);
 
             esram.PushStack(); // Begin opaque geometry
 
@@ -244,6 +247,7 @@ void Graphics::ResizeDisplayDependentBuffers(uint32_t NativeWidth, uint32_t Nati
 void Graphics::DestroyRenderingBuffers()
 {
     g_SceneDepthBuffer.Destroy();
+    g_HiZBuffer.Destroy();
     g_SceneColorBuffer.Destroy();
     g_SceneNormalBuffer.Destroy();
     g_VelocityBuffer.Destroy();

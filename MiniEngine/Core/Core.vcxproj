@@ -103,6 +103,7 @@
     <ClInclude Include="GraphicsCore.h" />
     <ClInclude Include="GraphRenderer.h" />
     <ClInclude Include="Hash.h" />
+    <ClInclude Include="HiZ.h" />
     <ClInclude Include="ImageScaling.h" />
     <ClInclude Include="LinearAllocator.h" />
     <ClInclude Include="Math\BoundingBox.h" />
@@ -165,6 +166,9 @@
     <ClCompile Include="EngineTuning.cpp" />
     <ClCompile Include="FileUtility.cpp" />
     <ClCompile Include="FXAA.cpp" />
+    <ClCompile Include="HiZ.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="Input.cpp" />
     <ClCompile Include="GameCore.cpp" />
     <ClCompile Include="GpuBuffer.cpp" />
@@ -262,12 +266,14 @@
       <ShaderType>Pixel</ShaderType>
     </FxCompile>
     <FxCompile Include="Shaders\CopyBackPostBufferCS.hlsl" />
+    <FxCompile Include="Shaders\CopyDepthCS.hlsl" />
     <FxCompile Include="Shaders\DebugDrawHistogramCS.hlsl" />
     <FxCompile Include="Shaders\DebugLuminanceHdr2CS.hlsl" />
     <FxCompile Include="Shaders\DebugLuminanceHdrCS.hlsl" />
     <FxCompile Include="Shaders\DebugLuminanceLdr2CS.hlsl" />
     <FxCompile Include="Shaders\DebugLuminanceLdrCS.hlsl" />
     <FxCompile Include="Shaders\DebugSSAOCS.hlsl" />
+    <FxCompile Include="Shaders\DepthMipmapCS.hlsl" />
     <FxCompile Include="Shaders\DoFCombine2CS.hlsl" />
     <FxCompile Include="Shaders\DoFCombineCS.hlsl" />
     <FxCompile Include="Shaders\DoFCombineFast2CS.hlsl" />

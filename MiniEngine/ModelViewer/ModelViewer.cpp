@@ -33,6 +33,7 @@
 #include "ModelLoader.h"
 #include "ShadowCamera.h"
 #include "Display.h"
+#include "HiZ.h"
 
 // #define LEGACY_RENDERER
 
@@ -333,7 +334,10 @@ void ModelViewer::RenderScene(void)
 
 		// Begin rendering depth
 		gfxContext.TransitionResource(g_SceneDepthBuffer, D3D12_RESOURCE_STATE_DEPTH_WRITE, true);
+		gfxContext.TransitionResource(g_HiZBuffer, D3D12_RESOURCE_STATE_RENDER_TARGET, true);
+
 		gfxContext.ClearDepth(g_SceneDepthBuffer);
+		gfxContext.ClearColor(g_HiZBuffer);
 
 		MeshSorter sorter(MeshSorter::kDefault, m_useMeshShaderPipeline);
 		sorter.SetCamera(activeCamera);		
@@ -350,6 +354,11 @@ void ModelViewer::RenderScene(void)
 		{
 			ScopedTimer _prof(L"Depth Pre-Pass", gfxContext);
 			sorter.RenderMeshes(MeshSorter::kZPass, gfxContext, globals);
+		}
+
+		{
+			ScopedTimer _prof(L"Hi-Z Generation", gfxContext);
+			HiZ::Generate(gfxContext.GetComputeContext());
 		}
 
 		// Render SSAO
