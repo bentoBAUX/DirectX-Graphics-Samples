@@ -59,7 +59,11 @@ public:
     // Get pre-created CPU-visible descriptor handles
     const D3D12_CPU_DESCRIPTOR_HANDLE& GetSRV(void) const { return m_SRVHandle; }
     const D3D12_CPU_DESCRIPTOR_HANDLE& GetRTV(void) const { return m_RTVHandle; }
-    const D3D12_CPU_DESCRIPTOR_HANDLE& GetUAV(uint32_t mip = 0 ) const { return m_UAVHandle[mip]; }
+    const D3D12_CPU_DESCRIPTOR_HANDLE& GetUAV(uint32_t mip = 0 ) const 
+    { 
+        ASSERT(mip <= m_NumMipMaps);
+        return m_UAVHandle[mip]; 
+    }
 
     void SetClearColor( Color ClearColor ) { m_ClearColor = ClearColor; }
 

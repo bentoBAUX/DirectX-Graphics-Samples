@@ -41,7 +41,8 @@
 //
 // The value of the null item is also useful in the key comparison.  Notice
 // that with ascending lists, we want A < B, and with descending lists, we
-// want A > B.  So if they are reversed, we must swap them.  By using the
+// want A > B.  So if they are 
+// d, we must swap them.  By using the
 // null item value, we can automatically reverse the test like so:
 //
 // Descending:  Swap if (A < B) == (A ^ 0x00000000 < B ^ 0x00000000)

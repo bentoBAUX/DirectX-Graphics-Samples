@@ -4,7 +4,7 @@
 #include "BufferManager.h"
 #include "CompiledShaders/CopyDepthCS.h"
 #include "CompiledShaders/DepthMipmapCS.h"
-
+#include <algorithm>
 
 using namespace Graphics;
 
@@ -53,10 +53,14 @@ void HiZ::Generate(ComputeContext& context) {
 	context.TransitionResource(g_HiZBuffer, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
 	context.SetPipelineState(s_DepthMipmapPSO);
 	uint32_t mipCount = g_HiZBuffer.GetResource()->GetDesc().MipLevels;
-	for (int i = 1; i < mipCount; i++) {
+	for (int mip = 1; mip < mipCount; mip++) {
 		context.InsertUAVBarrier(g_HiZBuffer); // Ensure complete writing each iteration.
-		context.SetDynamicDescriptor(0, 0, g_HiZBuffer.GetUAV(i - 1));
-		context.SetDynamicDescriptor(0, 0, g_HiZBuffer.GetUAV(i));
-		context.Dispatch2D(g_HiZBuffer.GetWidth(), g_HiZBuffer.GetHeight(), 16, 16);
+		context.SetDynamicDescriptor(0, 0, g_HiZBuffer.GetUAV(mip - 1));
+		context.SetDynamicDescriptor(1, 0, g_HiZBuffer.GetUAV(mip));
+
+		uint32_t width = std::max(1u, g_HiZBuffer.GetWidth() >> mip);
+		uint32_t height = std::max(1u, g_HiZBuffer.GetHeight() >> mip);
+
+		context.Dispatch2D(width, height, 16, 16);
 	}
 }
