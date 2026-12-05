@@ -1,23 +1,6 @@
 #ifndef MESHLET_COMMON_HLSLI
 #define MESHLET_COMMON_HLSLI
 
-cbuffer MeshletConstants : register(b22)
-{
-    uint descriptorOffset;
-    uint meshletVertexIndicesOffset;
-    uint meshletTriangleIndicesOffset;
-    uint meshletBoundsOffset;
-    uint vertexBufferOffset;
-    uint vertexStride;
-    uint meshletCount;
-};
-
-cbuffer MeshConstants : register(b2)
-{
-    float4x4 WorldMatrix;
-    float3x3 WorldIT;
-};
-
 // Specifying where to find each attributes by packing their offsets cuz HLSL auto-fills empty slots.
 // c0 : |   c0.x   |   c0.y   |   c0.z   |   c0.w   |  -> c? is 16B, each cell is 4B
 // c1 : |   c1.x   |   c1.y   |   c1.z   |   c1.w   |  
@@ -35,9 +18,30 @@ cbuffer GlobalConstants : register(b1)
     float IBLBias : packoffset(c11.y);
     
     float3 CullingCameraPos : packoffset(c12);
+    float4x4 CullingCameraViewMatrix : packoffset(c13);
+    float4x4 CullingCameraProjMatrix : packoffset(c17);
+};
+
+cbuffer MeshConstants : register(b2)
+{
+    float4x4 WorldMatrix;
+    float3x3 WorldIT;
 };
 
 ByteAddressBuffer Geometry : register(t21);
+
+Texture2D<float> HiZ : register(t22);
+
+cbuffer MeshletConstants : register(b22)
+{
+    uint descriptorOffset;
+    uint meshletVertexIndicesOffset;
+    uint meshletTriangleIndicesOffset;
+    uint meshletBoundsOffset;
+    uint vertexBufferOffset;
+    uint vertexStride;
+    uint meshletCount;
+};
 
 struct ASPayload
 {

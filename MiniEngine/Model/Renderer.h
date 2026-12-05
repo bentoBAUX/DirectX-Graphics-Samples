@@ -58,7 +58,8 @@ namespace Renderer
 		kMeshletGeometry,
 		kMeshletConstants,
 		kMeshConstantsForMS,
-		kNumRootBindings
+		kHiZ,
+		kNumRootBindings,
 	};
 
 	void Initialize(void);

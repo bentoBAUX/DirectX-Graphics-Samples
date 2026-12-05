@@ -47,6 +47,8 @@ void HiZ::Generate(ComputeContext& context) {
 	context.SetPipelineState(s_CopyDepthPSO);
 	context.Dispatch2D(g_HiZBuffer.GetWidth(), g_HiZBuffer.GetHeight(), 16, 16);
 
+	// MSP TODO: We can clear depth buffer to solve black silhouttes but thats not a problem.
+
 	// Generate successive mip levels starting from mip 0,
 	// using each level as the input for the next reduction.
 	context.SetRootSignature(s_DepthMipmapRootSignature);
@@ -63,4 +65,6 @@ void HiZ::Generate(ComputeContext& context) {
 
 		context.Dispatch2D(width, height, 16, 16);
 	}
+	// Prepare it for AS reading
+	context.TransitionResource(g_HiZBuffer, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
 }

@@ -65,10 +65,12 @@ __declspec(align(256)) struct GlobalConstants
 	Math::Vector3 CameraPos;
 	Math::Vector3 SunDirection;
 	Math::Vector3 SunIntensity;
-	float IBLRange;
-	float IBLBias;
+	float IBLRange = 0.0f;
+	float IBLBias = 0.0f;
 
 	Math::Vector3 CullingCameraPos;
+	Math::Matrix4 CullingCameraViewMatrix;
+	Math::Matrix4 CullingCameraProjMatrix;
 };
 
 // Verify memory layout at compile time.
@@ -81,3 +83,9 @@ static_assert(
 	offsetof(GlobalConstants, CullingCameraPos) == 192,
 	"CullingCameraPos memory offset mismatch"
 	);
+
+static_assert(
+	offsetof(GlobalConstants, CullingCameraViewMatrix) == 208,"CullingCameraViewMatrix memory offset mismatch");
+
+static_assert(
+	offsetof(GlobalConstants, CullingCameraProjMatrix) == 272,"CullingCameraProjMatrix memory offset mismatch");

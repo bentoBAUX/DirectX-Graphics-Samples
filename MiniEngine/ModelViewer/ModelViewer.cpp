@@ -329,15 +329,14 @@ void ModelViewer::RenderScene(void)
 		globals.CameraPos = m_Camera.GetPosition();
 		globals.SunDirection = SunDirection;
 		globals.SunIntensity = Vector3(Scalar(g_SunLightIntensity));
-
 		globals.CullingCameraPos = m_CullingCamera.GetPosition();
+		globals.CullingCameraPos = m_CullingCamera.GetPosition();
+		globals.CullingCameraViewMatrix = m_CullingCamera.GetViewMatrix();
+		globals.CullingCameraProjMatrix = m_CullingCamera.GetProjMatrix();
 
 		// Begin rendering depth
 		gfxContext.TransitionResource(g_SceneDepthBuffer, D3D12_RESOURCE_STATE_DEPTH_WRITE, true);
-		gfxContext.TransitionResource(g_HiZBuffer, D3D12_RESOURCE_STATE_RENDER_TARGET, true);
-
 		gfxContext.ClearDepth(g_SceneDepthBuffer);
-		gfxContext.ClearColor(g_HiZBuffer);
 
 		MeshSorter sorter(MeshSorter::kDefault, m_useMeshShaderPipeline);
 		sorter.SetCamera(activeCamera);		
@@ -356,6 +355,8 @@ void ModelViewer::RenderScene(void)
 			sorter.RenderMeshes(MeshSorter::kZPass, gfxContext, globals);
 		}
 
+		// Will only work for static scenes for now
+		if(!g_DroppedCullingCamera)
 		{
 			ScopedTimer _prof(L"Hi-Z Generation", gfxContext);
 			HiZ::Generate(gfxContext.GetComputeContext());

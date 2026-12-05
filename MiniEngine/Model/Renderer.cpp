@@ -54,7 +54,7 @@ using namespace Renderer;
 
 namespace Renderer
 {
-	BoolVar SeparateZPass("Renderer/Separate Z Pass", true); // MSP TODO: Eventually create DepthMeshPSO to allow separate z pass
+	BoolVar SeparateZPass("Renderer/Separate Z Pass", true); // MSP TODO: Eventually create DepthMeshPSO to allow separate z pass for MSP. Currently non-visible will be black.
 
 	bool s_Initialized = false;
 
@@ -68,12 +68,14 @@ namespace Renderer
 	float s_SpecularIBLBias;
 	uint32_t g_SSAOFullScreenID;
 	uint32_t g_ShadowBufferID;
+	uint32_t g_HiZBufferID;
 
 	RootSignature m_RootSig;
 	GraphicsPSO m_SkyboxPSO(L"Renderer: Skybox PSO");
 	GraphicsPSO m_DefaultPSO(L"Renderer: Default PSO"); // Not finalized.  Used as a template.
 	MeshPSO m_MeshPSO(L"Renderer: MSP PSO");
 	DescriptorHandle m_CommonTextures;
+	DescriptorHandle m_HiZDescriptor;
 }
 
 // Establishes the base pipeline configurations
@@ -102,6 +104,7 @@ void Renderer::Initialize(void)
 
 	m_RootSig[kMeshConstantsForMS].InitAsConstantBuffer(2, D3D12_SHADER_VISIBILITY_ALL);
 	m_RootSig[kMeshletGeometry].InitAsBufferSRV(21, D3D12_SHADER_VISIBILITY_ALL);
+	m_RootSig[kHiZ].InitAsDescriptorRange(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 22, 1, D3D12_SHADER_VISIBILITY_AMPLIFICATION);
 	m_RootSig[kMeshletConstants].InitAsConstants(22, 7, D3D12_SHADER_VISIBILITY_ALL);
 	m_RootSig.Finalize(L"RootSig", D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
@@ -240,6 +243,9 @@ void Renderer::Initialize(void)
 	// Allocate a descriptor table for the common textures
 	m_CommonTextures = s_TextureHeap.Alloc(8);
 
+	// Allocate a descriptor slot for Hierarchical-Z textures
+	m_HiZDescriptor = s_TextureHeap.Alloc(1);	
+
 	uint32_t DestCount = 8;
 	uint32_t SourceCounts[] = { 1, 1, 1, 1, 1, 1, 1, 1 };
 
@@ -255,10 +261,13 @@ void Renderer::Initialize(void)
 		Lighting::m_LightGridBitMask.GetSRV(),
 	};
 
-	g_Device->CopyDescriptors(1, &m_CommonTextures, &DestCount, DestCount, SourceTextures, SourceCounts, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
+	g_Device->CopyDescriptors(1, &m_CommonTextures, &DestCount, DestCount, SourceTextures, SourceCounts, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+	g_Device->CopyDescriptorsSimple(1, m_HiZDescriptor, g_HiZBuffer.GetSRV(), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+	
 	g_SSAOFullScreenID = g_SSAOFullScreen.GetVersionID();
 	g_ShadowBufferID = g_ShadowBuffer.GetVersionID();
+	g_HiZBufferID = g_HiZBuffer.GetVersionID();
 
 	s_Initialized = true;
 }
@@ -266,7 +275,7 @@ void Renderer::Initialize(void)
 void Renderer::UpdateGlobalDescriptors(void)
 {
 	if (g_SSAOFullScreenID == g_SSAOFullScreen.GetVersionID() &&
-		g_ShadowBufferID == g_ShadowBuffer.GetVersionID())
+		g_ShadowBufferID == g_ShadowBuffer.GetVersionID() && g_HiZBufferID == g_HiZBuffer.GetVersionID())
 	{
 		return;
 	}
@@ -283,9 +292,11 @@ void Renderer::UpdateGlobalDescriptors(void)
 	DescriptorHandle dest = m_CommonTextures + 2 * s_TextureHeap.GetDescriptorSize();
 
 	g_Device->CopyDescriptors(1, &dest, &DestCount, DestCount, SourceTextures, SourceCounts, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+	g_Device->CopyDescriptorsSimple(1, m_HiZDescriptor, g_HiZBuffer.GetSRV(), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
 	g_SSAOFullScreenID = g_SSAOFullScreen.GetVersionID();
 	g_ShadowBufferID = g_ShadowBuffer.GetVersionID();
+	g_HiZBufferID = g_HiZBuffer.GetVersionID();
 
 }
 
@@ -759,6 +770,7 @@ void MeshSorter::RenderMeshes(
 					constants.meshletCount = draw.meshletsCount;
 
 					context.SetConstantBuffer(kMeshConstantsForMS, object.meshCBV);
+					context.SetDescriptorTable(kHiZ, m_HiZDescriptor);
 					commandList6->SetGraphicsRootShaderResourceView(kMeshletGeometry, object.bufferPtr);
 					commandList6->SetGraphicsRoot32BitConstants(kMeshletConstants, 7, &constants, 0);
 
