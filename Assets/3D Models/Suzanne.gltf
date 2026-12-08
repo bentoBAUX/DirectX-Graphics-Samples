@@ -23,12 +23,6 @@
 			"doubleSided":true,
 			"name":"Material",
 			"pbrMetallicRoughness":{
-				"baseColorFactor":[
-					0.800000011920929,
-					0.800000011920929,
-					0.800000011920929,
-					1
-				],
 				"metallicFactor":0,
 				"roughnessFactor":0.5
 			}
@@ -54,15 +48,15 @@
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":8153,
+			"count":8177,
 			"max":[
-				1.328185796737671,
-				0.9392362236976624,
-				0.8224414587020874
+				2.78059458732605,
+				1,
+				3.4433374404907227
 			],
 			"min":[
-				-1.328185796737671,
-				-0.971822202205658,
+				-2.78059458732605,
+				-1,
 				-0.7782661318778992
 			],
 			"type":"VEC3"
@@ -70,51 +64,51 @@
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":8153,
+			"count":8177,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5126,
-			"count":8153,
+			"count":8177,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":3,
 			"componentType":5123,
-			"count":47232,
+			"count":47268,
 			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":97836,
+			"byteLength":98124,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":97836,
-			"byteOffset":97836,
+			"byteLength":98124,
+			"byteOffset":98124,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":65224,
-			"byteOffset":195672,
+			"byteLength":65416,
+			"byteOffset":196248,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":94464,
-			"byteOffset":260896,
+			"byteLength":94536,
+			"byteOffset":261664,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":355360,
+			"byteLength":356200,
 			"uri":"Suzanne.bin"
 		}
 	]

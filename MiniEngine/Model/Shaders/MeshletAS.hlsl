@@ -57,7 +57,9 @@ meshopt_Bounds LoadMeshletBounds(uint id)
 bool OcclusionCulling(meshopt_Bounds bounds)
 {
     float4 C_view = mul(CullingCameraViewMatrix, mul(WorldMatrix, float4(bounds.center, 1)));
-    float4 p_nearest = float4(C_view.xy, C_view.z + bounds.radius, 1);
+    float scale = length(mul(WorldMatrix, float4(1, 0, 0, 0)).xyz);
+    float radius = bounds.radius * scale;
+    float4 p_nearest = float4(C_view.xy, C_view.z + radius, 1);
     
     float4 p_clip = mul(CullingCameraProjMatrix, p_nearest);
    
@@ -79,7 +81,7 @@ bool OcclusionCulling(meshopt_Bounds bounds)
             for (int z = -1; z <= 1; z += 2)
             {
                 float3 corner = C_view.xyz
-                          + bounds.radius * float3(x, y, z);
+                          + radius * float3(x, y, z);
 
                 float4 cornerCS = mul(CullingCameraProjMatrix,
                                   float4(corner, 1.0f));
@@ -106,18 +108,50 @@ bool OcclusionCulling(meshopt_Bounds bounds)
     uvMax = saturate(uvMax);
     
     // Get mip level
-    uint width, height, mipCount;
-    HiZ.GetDimensions(0, width, height, mipCount);
+    uint W, H, mipCount;
+    HiZ.GetDimensions(0, W, H, mipCount);
 
-    float2 sizeInPixels = (uvMax - uvMin) * float2(width, height);
-
+    float2 sizeInPixels = (uvMax - uvMin) * float2(W, H);
     float maxDimension = max(sizeInPixels.x, sizeInPixels.y);
 
-    uint mip = (uint) ceil(log2(max(1.0f, maxDimension)));
+    uint mip = (uint) floor(log2(max(1.0f, maxDimension))); // floor() chooses a finer mip than what we need
     mip = min(mip, mipCount - 1);
     
     // Compare
+    float minDepth = 1.0f;
+    const float epsilon = 1e-5f;
+    uint mipWidth, mipHeight;
+    HiZ.GetDimensions(mip, mipWidth, mipHeight, mipCount);
+    int2 texelMin = int2(floor(uvMin * float2(mipWidth, mipHeight)));
+    int2 texelMax = int2(floor(uvMax * float2(mipWidth, mipHeight)));
+    int2 lastTexel = int2(mipWidth, mipHeight) - 1;
+    texelMin = clamp(texelMin, int2(0, 0), lastTexel);
+    texelMax = clamp(texelMax, int2(0, 0), lastTexel);
     
+    for (int y = texelMin.y; y <= texelMax.y; y++)
+    {
+        for (int x = texelMin.x; x <= texelMax.x; x++)
+        {
+            float depth = HiZ.Load(int3(x, y, mip));
+            minDepth = min(minDepth, depth);
+        }
+    }
+
+    // Reversed-Z occlusion test.
+    if (nearestDepth < minDepth)
+        return false;
+    
+    return true;
+}
+
+bool NormalConeCulling(meshopt_Bounds bounds)
+{
+    float3 apexWS = mul(WorldMatrix, float4(bounds.cone_apex, 1.0f)).xyz;
+
+    float3 axisWS = normalize(mul(WorldMatrix, float4(bounds.cone_axis, 0.0f)).xyz);
+
+    if (dot(normalize(apexWS - CullingCameraPos), axisWS) >= bounds.cone_cutoff)
+        return false;
     return true;
 }
 
@@ -126,8 +160,8 @@ bool IsVisible(uint id)
     meshopt_Bounds bounds = LoadMeshletBounds(id);
 
     // Normal Cone Culling
-    if (dot(normalize(bounds.cone_apex - CullingCameraPos), bounds.cone_axis) >= bounds.cone_cutoff)
-        return false;
+    if (!NormalConeCulling(bounds))
+       return false;
     
     if(!OcclusionCulling(bounds))
         return false;
